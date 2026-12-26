@@ -27,6 +27,7 @@ const (
 	DefaultTimeout = 30 * time.Second
 
 	maxResponseBodyBytes = 16 << 20 // 16 MiB safety cap
+	maxErrorMessageBytes = 1024     // 1 KiB cap for non-JSON error bodies
 )
 
 // Client is the top-level ngesend API client. It is safe for concurrent use across goroutines.
@@ -421,7 +422,11 @@ func (c *Client) doRequest(
 			} else if jsonErr == nil && strings.TrimSpace(parsed.Error) != "" {
 				apiErr.Message = parsed.Error
 			} else if trimmedText := strings.TrimSpace(string(rawBytes)); trimmedText != "" {
-				apiErr.Message = trimmedText
+				if len(trimmedText) > maxErrorMessageBytes {
+					apiErr.Message = trimmedText[:maxErrorMessageBytes] + "... (truncated)"
+				} else {
+					apiErr.Message = trimmedText
+				}
 			}
 		}
 

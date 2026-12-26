@@ -370,3 +370,27 @@ func TestRateLimitAndTimeoutErrors(t *testing.T) {
 		t.Fatalf("expected IsTimeout=true, got err=%v", err)
 	}
 }
+
+func TestNonJSONErrorBodyTruncated(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusBadGateway)
+		_, _ = w.Write([]byte(strings.Repeat("E", 2048)))
+	}))
+	defer srv.Close()
+
+	c := ngesend.MustNewClient("ngs_live_test", ngesend.WithBaseURL(srv.URL))
+	_, err := c.Domains.List(context.Background())
+	if err == nil {
+		t.Fatal("expected error on 502 response")
+	}
+	var apiErr *ngesend.Error
+	if !errors.As(err, &apiErr) {
+		t.Fatalf("expected *ngesend.Error, got %T", err)
+	}
+	if !strings.HasSuffix(apiErr.Message, "... (truncated)") {
+		t.Fatalf("expected truncated suffix, got len=%d", len(apiErr.Message))
+	}
+	if len(apiErr.Message) >= 1100 {
+		t.Fatalf("expected compact truncated message, got len=%d", len(apiErr.Message))
+	}
+}
