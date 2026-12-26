@@ -22,7 +22,7 @@ const (
 	// DefaultBaseURL is the production ngesend API endpoint.
 	DefaultBaseURL = "https://api.ngesend.dev"
 	// SDKVersion is the current semantic version of github.com/ngesend/ngesend-go.
-	SDKVersion = "0.1.0"
+	SDKVersion = "0.1.1"
 	// DefaultTimeout is the default HTTP client timeout applied when none is configured.
 	DefaultTimeout = 30 * time.Second
 
